@@ -1,0 +1,546 @@
+--[[
+████████╗██╗  ██╗███████╗    ██████╗ ██╗  ██╗███████╗███╗   ███╗███████╗██████╗ 
+╚══██╔══╝██║  ██║██╔════╝    ██╔══██╗██║ ██╔╝██╔════╝████╗ ████║██╔════╝██╔══██╗
+   ██║   ███████║█████╗      ██████╔╝█████╔╝ █████╗  ██╔████╔██║█████╗  ██████╔╝
+   ██║   ██╔══██║██╔══╝      ██╔══██╗██╔═██╗ ██╔══╝  ██║╚██╔╝██║██╔══╝  ██╔══██╗
+   ██║   ██║  ██║███████╗    ██████╔╝██║  ██╗███████╗██║ ╚═╝ ██║███████╗██║  ██║
+   ╚═╝   ╚═╝  ╚═╝╚══════╝    ╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝
+Violence District ROBLOX Script - RENNHUB v2.0 (Dec 2025)
+Fitur: ESP, Noclip, Speed, Fly, Teleport, AutoFarm, Infinite Jump, Anti-AFK, 
+       WallHack, Hitbox Expander, FOV Changer, Auto-Respawn
+Executor: Delta/KRNL/Volcano/Solara/Synapse
+WARNING: Gunakan dengan risiko sendiri - Dapat mengakibatkan ban permanen!
+Educational Purpose Only - Support Developer!
+]]--
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- RENNHUB Config
+getgenv().RENNHUB = {
+    ESP = true,
+    Noclip = false,
+    Speed = 50,
+    Fly = false,
+    AutoFarm = false,
+    FullBright = true,
+    InfiniteJump = false,
+    AntiAFK = true,
+    WallHack = false,
+    HitboxExpander = false,
+    HitboxSize = 10,
+    FOV = 70,
+    AutoRespawn = false,
+    TpSpeed = 1
+}
+
+-- Notification System
+local function createNotification(title, text, duration)
+    local notif = Instance.new("ScreenGui")
+    local frame = Instance.new("Frame")
+    local titleLabel = Instance.new("TextLabel")
+    local textLabel = Instance.new("TextLabel")
+    local corner = Instance.new("UICorner")
+    
+    notif.Name = "Notification"
+    notif.Parent = playerGui
+    notif.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    
+    frame.Parent = notif
+    frame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+    frame.BorderSizePixel = 0
+    frame.Position = UDim2.new(1, -320, 0, 20)
+    frame.Size = UDim2.new(0, 300, 0, 80)
+    
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = frame
+    
+    titleLabel.Parent = frame
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Size = UDim2.new(1, -20, 0, 30)
+    titleLabel.Position = UDim2.new(0, 10, 0, 5)
+    titleLabel.Text = "🔥 " .. title
+    titleLabel.TextColor3 = Color3.fromRGB(0, 200, 255)
+    titleLabel.TextSize = 18
+    titleLabel.Font = Enum.Font.GothamBold
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    
+    textLabel.Parent = frame
+    textLabel.BackgroundTransparency = 1
+    textLabel.Size = UDim2.new(1, -20, 0, 40)
+    textLabel.Position = UDim2.new(0, 10, 0, 35)
+    textLabel.Text = text
+    textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    textLabel.TextSize = 14
+    textLabel.Font = Enum.Font.Gotham
+    textLabel.TextXAlignment = Enum.TextXAlignment.Left
+    textLabel.TextWrapped = true
+    
+    frame:TweenPosition(UDim2.new(1, -320, 0, 20), Enum.EasingDirection.Out, Enum.EasingStyle.Back, 0.5)
+    
+    task.wait(duration or 3)
+    
+    frame:TweenPosition(UDim2.new(1, 0, 0, 20), Enum.EasingDirection.In, Enum.EasingStyle.Back, 0.5)
+    task.wait(0.5)
+    notif:Destroy()
+end
+
+-- Create Main GUI
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local ScrollFrame = Instance.new("ScrollingFrame")
+
+-- Buttons
+local ESPBtn = Instance.new("TextButton")
+local NoclipBtn = Instance.new("TextButton")
+local SpeedBox = Instance.new("TextBox")
+local FlyBtn = Instance.new("TextButton")
+local FarmBtn = Instance.new("TextButton")
+local BrightBtn = Instance.new("TextButton")
+local InfJumpBtn = Instance.new("TextButton")
+local AntiAFKBtn = Instance.new("TextButton")
+local WallHackBtn = Instance.new("TextButton")
+local HitboxBtn = Instance.new("TextButton")
+local HitboxSlider = Instance.new("TextBox")
+local FOVSlider = Instance.new("TextBox")
+local RespawnBtn = Instance.new("TextButton")
+local TeleportBtn = Instance.new("TextButton")
+local CloseBtn = Instance.new("TextButton")
+local MinimizeBtn = Instance.new("TextButton")
+
+ScreenGui.Name = "RENNHUB_V2"
+ScreenGui.Parent = playerGui
+ScreenGui.ResetOnSpawn = false
+
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.02, 0, 0.15, 0)
+MainFrame.Size = UDim2.new(0, 320, 0, 520)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 15)
+MainCorner.Parent = MainFrame
+
+-- Title
+Title.Parent = MainFrame
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.new(1, 0, 0, 60)
+Title.Text = "🔥 RENNHUB V2.0 🔥\nViolence District"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 16
+Title.Font = Enum.Font.GothamBold
+Title.TextStrokeTransparency = 0
+Title.TextStrokeColor3 = Color3.fromRGB(0, 162, 255)
+
+-- Minimize Button
+MinimizeBtn.Parent = MainFrame
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(255, 200, 0)
+MinimizeBtn.Size = UDim2.new(0, 40, 0, 30)
+MinimizeBtn.Position = UDim2.new(1, -130, 0, 15)
+MinimizeBtn.Text = "➖"
+MinimizeBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+MinimizeBtn.TextSize = 18
+MinimizeBtn.Font = Enum.Font.GothamBold
+
+local MinCorner = Instance.new("UICorner")
+MinCorner.CornerRadius = UDim.new(0, 8)
+MinCorner.Parent = MinimizeBtn
+
+-- Close Button
+CloseBtn.Parent = MainFrame
+CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+CloseBtn.Size = UDim2.new(0, 70, 0, 30)
+CloseBtn.Position = UDim2.new(1, -80, 0, 15)
+CloseBtn.Text = "❌ Close"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 14
+CloseBtn.Font = Enum.Font.GothamBold
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 8)
+CloseCorner.Parent = CloseBtn
+
+-- Scroll Frame
+ScrollFrame.Parent = MainFrame
+ScrollFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+ScrollFrame.BorderSizePixel = 0
+ScrollFrame.Position = UDim2.new(0, 10, 0, 70)
+ScrollFrame.Size = UDim2.new(1, -20, 1, -80)
+ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 750)
+ScrollFrame.ScrollBarThickness = 8
+
+local ScrollCorner = Instance.new("UICorner")
+ScrollCorner.CornerRadius = UDim.new(0, 10)
+ScrollCorner.Parent = ScrollFrame
+
+-- Helper function to create buttons
+local function createButton(name, text, color, position, parent)
+    local btn = Instance.new("TextButton")
+    btn.Name = name
+    btn.Parent = parent or ScrollFrame
+    btn.BackgroundColor3 = color
+    btn.Size = UDim2.new(0.92, 0, 0, 40)
+    btn.Position = position
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 14
+    btn.Font = Enum.Font.Gotham
+    btn.TextScaled = false
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = btn
+    
+    return btn
+end
+
+local function createTextBox(name, placeholder, position, parent)
+    local box = Instance.new("TextBox")
+    box.Name = name
+    box.Parent = parent or ScrollFrame
+    box.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    box.Size = UDim2.new(0.92, 0, 0, 40)
+    box.Position = position
+    box.Text = ""
+    box.PlaceholderText = placeholder
+    box.TextColor3 = Color3.fromRGB(255, 255, 255)
+    box.TextSize = 14
+    box.Font = Enum.Font.Gotham
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = box
+    
+    return box
+end
+
+-- Create all buttons
+ESPBtn = createButton("ESP", "👁️ ESP: ON", Color3.fromRGB(0, 170, 0), UDim2.new(0.04, 0, 0, 10))
+NoclipBtn = createButton("Noclip", "👻 Noclip: OFF", Color3.fromRGB(255, 170, 0), UDim2.new(0.04, 0, 0, 60))
+SpeedBox = createTextBox("Speed", "⚡ Speed: 16-200 (Default: 50)", UDim2.new(0.04, 0, 0, 110))
+SpeedBox.Text = "50"
+FlyBtn = createButton("Fly", "✈️ Fly: OFF (Press F)", Color3.fromRGB(0, 162, 255), UDim2.new(0.04, 0, 0, 160))
+InfJumpBtn = createButton("InfJump", "🚀 Infinite Jump: OFF", Color3.fromRGB(255, 100, 0), UDim2.new(0.04, 0, 0, 210))
+FarmBtn = createButton("Farm", "🤖 AutoFarm: OFF", Color3.fromRGB(170, 0, 255), UDim2.new(0.04, 0, 0, 260))
+BrightBtn = createButton("Bright", "💡 FullBright: ON", Color3.fromRGB(255, 255, 0), UDim2.new(0.04, 0, 0, 310))
+BrightBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+AntiAFKBtn = createButton("AntiAFK", "⏰ Anti-AFK: ON", Color3.fromRGB(0, 200, 100), UDim2.new(0.04, 0, 0, 360))
+WallHackBtn = createButton("WallHack", "🧱 WallHack: OFF", Color3.fromRGB(255, 50, 150), UDim2.new(0.04, 0, 0, 410))
+HitboxBtn = createButton("Hitbox", "🎯 Hitbox Expander: OFF", Color3.fromRGB(200, 0, 0), UDim2.new(0.04, 0, 0, 460))
+HitboxSlider = createTextBox("HitboxSize", "📏 Hitbox Size: 5-50 (Default: 10)", UDim2.new(0.04, 0, 0, 510))
+HitboxSlider.Text = "10"
+FOVSlider = createTextBox("FOV", "🔭 FOV: 70-120 (Default: 70)", UDim2.new(0.04, 0, 0, 560))
+FOVSlider.Text = "70"
+RespawnBtn = createButton("Respawn", "🔄 Auto-Respawn: OFF", Color3.fromRGB(0, 150, 150), UDim2.new(0.04, 0, 0, 610))
+TeleportBtn = createButton("Teleport", "📍 Teleport to Players", Color3.fromRGB(100, 100, 255), UDim2.new(0.04, 0, 0, 660))
+
+-- ESP System
+local ESPObjects = {}
+
+local function createESP(target)
+    if not target or ESPObjects[target] or not target:FindFirstChildOfClass("Humanoid") then return end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "RENNHUB_ESP"
+    highlight.Parent = target
+    highlight.FillColor = Color3.fromRGB(255, 0, 0)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 0)
+    highlight.FillTransparency = 0.5
+    highlight.OutlineTransparency = 0
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ESP_Billboard"
+    billboard.Parent = target:FindFirstChild("Head") or target:FindFirstChild("HumanoidRootPart")
+    billboard.Size = UDim2.new(0, 150, 0, 60)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    
+    local nameLabel = Instance.new("TextLabel")
+    nameLabel.Parent = billboard
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    nameLabel.Text = target.Name
+    nameLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+    nameLabel.TextSize = 16
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextStrokeTransparency = 0
+    
+    local distLabel = Instance.new("TextLabel")
+    distLabel.Parent = billboard
+    distLabel.BackgroundTransparency = 1
+    distLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    distLabel.Position = UDim2.new(0, 0, 0.5, 0)
+    distLabel.Text = "Calculating..."
+    distLabel.TextColor3 = Color3.fromRGB(0, 255, 255)
+    distLabel.TextSize = 14
+    distLabel.Font = Enum.Font.Gotham
+    distLabel.TextStrokeTransparency = 0
+    
+    ESPObjects[target] = {highlight, billboard, nameLabel, distLabel}
+    
+    RunService.RenderStepped:Connect(function()
+        if player.Character and player.Character:FindFirstChild("HumanoidRootPart") and target:FindFirstChild("HumanoidRootPart") then
+            local distance = (player.Character.HumanoidRootPart.Position - target.HumanoidRootPart.Position).Magnitude
+            distLabel.Text = string.format("%.1f studs", distance)
+        end
+    end)
+end
+
+local function updateESP()
+    for _, target in pairs(Players:GetPlayers()) do
+        if target ~= player and target.Character then
+            if RENNHUB.ESP then
+                createESP(target.Character)
+            elseif ESPObjects[target.Character] then
+                for _, obj in pairs(ESPObjects[target.Character]) do
+                    obj:Destroy()
+                end
+                ESPObjects[target.Character] = nil
+            end
+        end
+    end
+end
+
+-- Noclip
+local noclipConnection
+local function toggleNoclip()
+    RENNHUB.Noclip = not RENNHUB.Noclip
+    NoclipBtn.Text = "👻 Noclip: " .. (RENNHUB.Noclip and "ON" or "OFF")
+    NoclipBtn.BackgroundColor3 = RENNHUB.Noclip and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(255, 170, 0)
+    
+    if RENNHUB.Noclip then
+        noclipConnection = RunService.Stepped:Connect(function()
+            if player.Character then
+                for _, part in pairs(player.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    else
+        if noclipConnection then noclipConnection:Disconnect() end
+    end
+end
+
+-- Speed
+local function updateSpeed()
+    local speed = tonumber(SpeedBox.Text) or 16
+    RENNHUB.Speed = math.clamp(speed, 16, 200)
+    SpeedBox.Text = tostring(RENNHUB.Speed)
+    
+    if player.Character and player.Character:FindFirstChild("Humanoid") then
+        player.Character.Humanoid.WalkSpeed = RENNHUB.Speed
+    end
+end
+
+player.CharacterAdded:Connect(function(char)
+    char:WaitForChild("Humanoid").WalkSpeed = RENNHUB.Speed
+end)
+
+-- Fly
+local flyConnection, bodyVelocity, bodyGyro
+local function toggleFly()
+    RENNHUB.Fly = not RENNHUB.Fly
+    FlyBtn.Text = "✈️ Fly: " .. (RENNHUB.Fly and "ON" or "OFF") .. " (Press F)"
+    FlyBtn.BackgroundColor3 = RENNHUB.Fly and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(0, 162, 255)
+    
+    if RENNHUB.Fly and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = player.Character.HumanoidRootPart
+        
+        bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+        bodyVelocity.Parent = hrp
+        
+        bodyGyro = Instance.new("BodyGyro")
+        bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+        bodyGyro.P = 9e4
+        bodyGyro.Parent = hrp
+        
+        flyConnection = RunService.Heartbeat:Connect(function()
+            if player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Humanoid") then
+                local hrp = player.Character.HumanoidRootPart
+                local cam = camera
+                local speed = 50
+                
+                bodyGyro.CFrame = cam.CFrame
+                
+                local moveVector = Vector3.new(0, 0, 0)
+                
+                if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+                    moveVector = moveVector + cam.CFrame.LookVector * speed
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+                    moveVector = moveVector - cam.CFrame.LookVector * speed
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+                    moveVector = moveVector - cam.CFrame.RightVector * speed
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+                    moveVector = moveVector + cam.CFrame.RightVector * speed
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+                    moveVector = moveVector + Vector3.new(0, speed, 0)
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+                    moveVector = moveVector - Vector3.new(0, speed, 0)
+                end
+                
+                bodyVelocity.Velocity = moveVector
+                player.Character.Humanoid.PlatformStand = true
+            end
+        end)
+    else
+        if flyConnection then flyConnection:Disconnect() end
+        if bodyVelocity then bodyVelocity:Destroy() end
+        if bodyGyro then bodyGyro:Destroy() end
+        if player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid.PlatformStand = false
+        end
+    end
+end
+
+-- Infinite Jump
+local infJumpConnection
+local function toggleInfiniteJump()
+    RENNHUB.InfiniteJump = not RENNHUB.InfiniteJump
+    InfJumpBtn.Text = "🚀 Infinite Jump: " .. (RENNHUB.InfiniteJump and "ON" or "OFF")
+    InfJumpBtn.BackgroundColor3 = RENNHUB.InfiniteJump and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(255, 100, 0)
+    
+    if RENNHUB.InfiniteJump then
+        infJumpConnection = UserInputService.JumpRequest:Connect(function()
+            if player.Character and player.Character:FindFirstChild("Humanoid") then
+                player.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end)
+    else
+        if infJumpConnection then infJumpConnection:Disconnect() end
+    end
+end
+
+-- FullBright
+local origBrightness = Lighting.Brightness
+local origAmbient = Lighting.Ambient
+local origFogEnd = Lighting.FogEnd
+
+local function toggleFullBright()
+    RENNHUB.FullBright = not RENNHUB.FullBright
+    BrightBtn.Text = "💡 FullBright: " .. (RENNHUB.FullBright and "ON" or "OFF")
+    BrightBtn.BackgroundColor3 = RENNHUB.FullBright and Color3.fromRGB(255, 255, 0) or Color3.fromRGB(100, 100, 100)
+    
+    if RENNHUB.FullBright then
+        Lighting.Brightness = 2
+        Lighting.Ambient = Color3.fromRGB(255, 255, 255)
+        Lighting.FogEnd = 100000
+        Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0)
+        Lighting.ColorShift_Top = Color3.fromRGB(0, 0, 0)
+    else
+        Lighting.Brightness = origBrightness
+        Lighting.Ambient = origAmbient
+        Lighting.FogEnd = origFogEnd
+    end
+end
+
+-- Anti-AFK
+local antiAFKConnection
+local function toggleAntiAFK()
+    RENNHUB.AntiAFK = not RENNHUB.AntiAFK
+    AntiAFKBtn.Text = "⏰ Anti-AFK: " .. (RENNHUB.AntiAFK and "ON" or "OFF")
+    AntiAFKBtn.BackgroundColor3 = RENNHUB.AntiAFK and Color3.fromRGB(0, 200, 100) or Color3.fromRGB(150, 150, 150)
+    
+    if RENNHUB.AntiAFK then
+        local vu = game:GetService("VirtualUser")
+        antiAFKConnection = player.Idled:Connect(function()
+            vu:Button2Down(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
+            task.wait(1)
+            vu:Button2Up(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
+        end)
+    else
+        if antiAFKConnection then antiAFKConnection:Disconnect() end
+    end
+end
+
+-- WallHack
+local function toggleWallHack()
+    RENNHUB.WallHack = not RENNHUB.WallHack
+    WallHackBtn.Text = "🧱 WallHack: " .. (RENNHUB.WallHack and "ON" or "OFF")
+    WallHackBtn.BackgroundColor3 = RENNHUB.WallHack and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(255, 50, 150)
+    
+    for _, obj in pairs(Workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and obj.Name == "Wall" or obj.Name == "Barrier" then
+            obj.Transparency = RENNHUB.WallHack and 0.7 or 0
+            obj.CanCollide = not RENNHUB.WallHack
+        end
+    end
+end
+
+-- Hitbox Expander
+local originalSizes = {}
+local function toggleHitbox()
+    RENNHUB.HitboxExpander = not RENNHUB.HitboxExpander
+    HitboxBtn.Text = "🎯 Hitbox Expander: " .. (RENNHUB.HitboxExpander and "ON" or "OFF")
+    HitboxBtn.BackgroundColor3 = RENNHUB.HitboxExpander and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(200, 0, 0)
+    
+    local size = tonumber(HitboxSlider.Text) or 10
+    RENNHUB.HitboxSize = math.clamp(size, 5, 50)
+    
+    for _, target in pairs(Players:GetPlayers()) do
+        if target ~= player and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = target.Character.HumanoidRootPart
+            
+            if RENNHUB.HitboxExpander then
+                if not originalSizes[hrp] then
+                    originalSizes[hrp] = hrp.Size
+                end
+                hrp.Size = Vector3.new(RENNHUB.HitboxSize, RENNHUB.HitboxSize, RENNHUB.HitboxSize)
+                hrp.Transparency = 0.7
+                hrp.CanCollide = false
+            else
+                if originalSizes[hrp] then
+                    hrp.Size = originalSizes[hrp]
+                    hrp.Transparency = 1
+                    hrp.CanCollide = true
+                end
+            end
+        end
+    end
+end
+
+-- FOV Changer
+local function updateFOV()
+    local fov = tonumber(FOVSlider.Text) or 70
+    RENNHUB.FOV = math.clamp(fov, 70, 120)
+    FOVSlider.Text = tostring(RENNHUB.FOV)
+    camera.FieldOfView = RENNHUB.FOV
+end
+
+-- Auto-Respawn
+local respawnConnection
+local function toggleAutoRespawn()
+    RENNHUB.AutoRespawn = not RENNHUB.AutoRespawn
+    RespawnBtn.Text = "🔄 Auto-Respawn: " .. (RENNHUB.AutoRespawn and "ON" or "OFF")
+    RespawnBtn.BackgroundColor3 = RENNHUB.AutoRespawn and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(0, 150, 150)
+    
+    if RENNHUB.AutoRespawn then
+        respawnConnection = player.CharacterAdded:Connect(function(char)
+            char:WaitForChild("Humanoid").Died:Connect(function()
+                task.wait(0.5)
+                player:LoadCharacter()
+            end)
+        end)
+    else
+        if respawnConnection then respawnConnection:
